@@ -1,0 +1,7 @@
+dhcp_server:
+  hosts:
+    server:
+      ansible_host: 127.0.0.1
+      ansible_port: 2222
+  vars:
+    dhcp_interface: eth2

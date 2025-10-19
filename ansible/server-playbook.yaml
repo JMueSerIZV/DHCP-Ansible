@@ -1,0 +1,50 @@
+---
+- name: Configure DHCP server
+  hosts: dhcp_server
+  become: true
+
+  tasks:
+    - name: Install ISC DHCP server
+      ansible.builtin.apt:
+        name: isc-dhcp-server
+        state: present
+        update_cache: true
+
+    - name: Configure DHCP interface
+      ansible.builtin.lineinfile:
+        path: /etc/default/isc-dhcp-server
+        regexp: '^INTERFACESv4='
+        line: 'INTERFACESv4="{{ dhcp_interface }}"'
+
+    - name: Deploy DHCP configuration
+      ansible.builtin.copy:
+        dest: /etc/dhcp/dhcpd.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          default-lease-time 86400;
+          max-lease-time 691200;
+          authoritative;
+
+          option domain-name "micasa.es.";
+          option domain-name-servers 8.8.8.8, 4.4.4.4;
+
+          subnet 192.168.57.0 netmask 255.255.255.0 {
+            range 192.168.57.25 192.168.57.50;
+            option routers 192.168.57.10;
+            option broadcast-address 192.168.57.255;
+          }
+
+          host c2 {
+            hardware ethernet 08:00:27:AB:CD:EF;
+            fixed-address 192.168.57.4;
+            default-lease-time 3600;
+            option domain-name-servers 1.1.1.1;
+          }
+
+    - name: Restart and enable DHCP service
+      ansible.builtin.systemd:
+        name: isc-dhcp-server
+        state: restarted
+        enabled: true
